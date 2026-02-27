@@ -100,6 +100,7 @@ def train_loop(
     model.train()
     
     loss_history = []
+    step_losses = []
     
     for epoch in range(epochs):
         epoch_loss = 0
@@ -114,15 +115,21 @@ def train_loop(
             loss.backward()
             optimizer.step()
 
-            loss_history.append(loss.item())
+            step_losses.append(loss.item())
             epoch_loss += loss.item()
 
         avg_loss = epoch_loss / len(dataloader)
+        loss_history.append(avg_loss)
         print(f"Epoch {epoch+1}/{epochs} - Loss: {avg_loss:.4f}")
+
+        
 
         # Feel free to pass additional arguments (like validation dataloader) 
         # through kwargs and perform validation here.
-        
+
+    if 'step_loss_path' in kwargs:
+        np.save(kwargs['step_loss_path'], np.array(step_losses))
+    
     return loss_history
 
 # --- Main Execution ---
@@ -186,9 +193,8 @@ if __name__ == "__main__":
             
             lr = 2e-5
             epochs = 3
-            loss_history = train_loop(model, train_loader, device, lr, epochs)
-            np.save('bert_losses.npy', np.array(loss_history))
-            print(f"Saved {len(loss_history)} per-step losses to bert_losses.npy")
+            loss_history = train_loop(model, train_loader, device, lr, epochs, step_loss_path='bert_losses.npy')
+            print(f"Saved per-step losses to bert_losses.npy")
         except NotImplementedError:
             print("Error: Implement train_loop.")
             exit(1)
